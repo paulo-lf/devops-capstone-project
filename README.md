@@ -1,3 +1,11 @@
+# devops-capstone-project
+
+A Customer Accounts microservice for an e-commerce application,
+developed for the IBM DevOps and Software Engineering Capstone Project.
+
+The project covers Agile planning, test driven development,
+continuous integration, security, containerization, and automated deployment.
+
 # DevOps Capstone Template
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
