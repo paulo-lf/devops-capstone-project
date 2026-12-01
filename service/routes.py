@@ -50,9 +50,9 @@ def create_accounts():
     account.deserialize(request.get_json())
     account.create()
     message = account.serialize()
-    # Uncomment once get_accounts has been implemented
-    # location_url = url_for("get_accounts", account_id=account.id, _external=True)
-    location_url = "/"  # Remove once get_accounts has been implemented
+    location_url = url_for(
+        "read_account", account_id=account.id, _external=True
+    )
     return make_response(
         jsonify(message), status.HTTP_201_CREATED, {"Location": location_url}
     )
@@ -68,7 +68,18 @@ def create_accounts():
 # READ AN ACCOUNT
 ######################################################################
 
-# ... place you code here to READ an account ...
+@app.route("/accounts/<int:account_id>", methods=["GET"])
+def read_account(account_id):
+    """Read an account by its identifier"""
+    account = Account.find(account_id)
+
+    if account is None:
+        abort(
+            status.HTTP_404_NOT_FOUND,
+            description=f"Account {account_id} was not found.",
+        )
+
+    return jsonify(account.serialize()), status.HTTP_200_OK
 
 
 ######################################################################

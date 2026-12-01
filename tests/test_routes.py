@@ -107,6 +107,9 @@ class TestAccountService(TestCase):
         self.assertEqual(new_account["address"], account.address)
         self.assertEqual(new_account["phone_number"], account.phone_number)
         self.assertEqual(new_account["date_joined"], str(account.date_joined))
+        read_response = self.client.get(location)
+        self.assertEqual(read_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(read_response.get_json(), new_account)
 
     def test_bad_request(self):
         """It should not Create an Account when sending the wrong data"""
@@ -124,3 +127,37 @@ class TestAccountService(TestCase):
         self.assertEqual(response.status_code, status.HTTP_415_UNSUPPORTED_MEDIA_TYPE)
 
     # ADD YOUR TEST CASES HERE ...
+
+    def test_read_an_account(self):
+        """It should Read an Account"""
+        account = AccountFactory()
+        create_response = self.client.post(
+            BASE_URL, json=account.serialize()
+        )
+        self.assertEqual(
+            create_response.status_code, status.HTTP_201_CREATED
+        )
+        created_account = create_response.get_json()
+
+        response = self.client.get(
+            f"{BASE_URL}/{created_account['id']}"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.get_json(), created_account)
+
+    def test_account_not_found(self):
+        """It should return 404 when an account does not exist"""
+        response = self.client.get(f"{BASE_URL}/0")
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_method_not_allowed(self):
+        """It should reject unsupported HTTP methods"""
+        response = self.client.delete(BASE_URL)
+
+        self.assertEqual(
+            response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED
+        )
+        self.assertEqual(
+            response.get_json()["status"],
+            status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
