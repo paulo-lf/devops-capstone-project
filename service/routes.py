@@ -5,7 +5,7 @@ This microservice handles the lifecycle of Accounts
 """
 # pylint: disable=unused-import
 from flask import jsonify, request, make_response, abort, url_for   # noqa; F401
-from service.models import Account
+from service.models import Account, DataValidationError, db
 from service.common import status  # HTTP Status Codes
 from . import app  # Import Flask application
 
@@ -86,7 +86,27 @@ def read_account(account_id):
 # UPDATE AN EXISTING ACCOUNT
 ######################################################################
 
-# ... place you code here to UPDATE an account ...
+@app.route("/accounts/<int:account_id>", methods=["PUT"])
+def update_account(account_id):
+    """Update an existing account"""
+    check_content_type("application/json")
+    account = Account.find(account_id)
+
+    if account is None:
+        abort(
+            status.HTTP_404_NOT_FOUND,
+            description=f"Account {account_id} was not found.",
+        )
+
+    try:
+        account.deserialize(request.get_json())
+    except DataValidationError:
+        db.session.rollback()
+        raise
+
+    account.update()
+
+    return jsonify(account.serialize()), status.HTTP_200_OK
 
 
 ######################################################################

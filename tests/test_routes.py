@@ -161,3 +161,71 @@ class TestAccountService(TestCase):
             response.get_json()["status"],
             status.HTTP_405_METHOD_NOT_ALLOWED,
         )
+
+    def test_update_an_account(self):
+        """It should Update an Account and save the changes"""
+        account = AccountFactory(phone_number="555-1212")
+        create_response = self.client.post(
+            BASE_URL, json=account.serialize()
+        )
+        self.assertEqual(
+            create_response.status_code, status.HTTP_201_CREATED
+        )
+        original_account = create_response.get_json()
+        account_url = f"{BASE_URL}/{original_account['id']}"
+
+        updated_account = original_account.copy()
+        updated_account["phone_number"] = "555-1111"
+
+        update_response = self.client.put(
+            account_url, json=updated_account
+        )
+        self.assertEqual(update_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(update_response.get_json(), updated_account)
+
+        db.session.remove()
+        read_response = self.client.get(account_url)
+        self.assertEqual(read_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(read_response.get_json(), updated_account)
+
+    def test_update_account_not_found(self):
+        """It should return 404 when updating a missing account"""
+        account = AccountFactory()
+
+        response = self.client.put(
+            f"{BASE_URL}/0", json=account.serialize()
+        )
+
+        self.assertEqual(
+            response.status_code, status.HTTP_404_NOT_FOUND
+        )
+
+    def test_update_account_bad_request(self):
+        """It should leave an account unchanged after an invalid update"""
+        account = AccountFactory(name="Original Customer")
+        create_response = self.client.post(
+            BASE_URL, json=account.serialize()
+        )
+        self.assertEqual(
+            create_response.status_code, status.HTTP_201_CREATED
+        )
+
+        original_account = create_response.get_json()
+        account_url = f"{BASE_URL}/{original_account['id']}"
+
+        invalid_account = original_account.copy()
+        invalid_account["name"] = "Changed Customer"
+        del invalid_account["email"]
+
+        update_response = self.client.put(
+            account_url, json=invalid_account
+        )
+        self.assertEqual(
+            update_response.status_code, status.HTTP_400_BAD_REQUEST
+        )
+
+        read_response = self.client.get(account_url)
+        self.assertEqual(
+            read_response.status_code, status.HTTP_200_OK
+        )
+        self.assertEqual(read_response.get_json(), original_account)
