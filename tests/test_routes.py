@@ -229,3 +229,37 @@ class TestAccountService(TestCase):
             read_response.status_code, status.HTTP_200_OK
         )
         self.assertEqual(read_response.get_json(), original_account)
+
+    def test_delete_an_account(self):
+        """It should Delete an Account from the database"""
+        account = AccountFactory()
+        create_response = self.client.post(
+            BASE_URL, json=account.serialize()
+        )
+        self.assertEqual(
+            create_response.status_code, status.HTTP_201_CREATED
+        )
+
+        created_account = create_response.get_json()
+        account_url = f"{BASE_URL}/{created_account['id']}"
+
+        delete_response = self.client.delete(account_url)
+        self.assertEqual(
+            delete_response.status_code, status.HTTP_204_NO_CONTENT
+        )
+        self.assertEqual(delete_response.data, b"")
+
+        db.session.remove()
+        read_response = self.client.get(account_url)
+        self.assertEqual(
+            read_response.status_code, status.HTTP_404_NOT_FOUND
+        )
+
+    def test_delete_account_not_found(self):
+        """It should return 204 when deleting a missing account"""
+        response = self.client.delete(f"{BASE_URL}/0")
+
+        self.assertEqual(
+            response.status_code, status.HTTP_204_NO_CONTENT
+        )
+        self.assertEqual(response.data, b"")
