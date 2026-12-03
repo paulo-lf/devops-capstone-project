@@ -1,5 +1,7 @@
 # devops-capstone-project
 
+[![CI Build](https://github.com/paulo-lf/devops-capstone-project/actions/workflows/ci-build.yaml/badge.svg)](https://github.com/paulo-lf/devops-capstone-project/actions/workflows/ci-build.yaml)
+
 A Customer Accounts microservice for an e-commerce application,
 developed for the IBM DevOps and Software Engineering Capstone Project.
 
