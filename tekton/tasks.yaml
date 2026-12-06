@@ -49,4 +49,37 @@ spec:
           # Delete files and directories starting with .. plus any other character
           rm -rf "${WORKSPACE_SOURCE_PATH}"/..?*
         fi
-
+---
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: nose
+spec:
+  description: This task will run nosetests on the provided input.
+  workspaces:
+    - name: source
+  params:
+    - name: args
+      description: Command-line options for nosetests.
+      type: string
+      default: "-v"
+    - name: database_uri
+      description: Database connection used by the tests.
+      type: string
+      default: "sqlite:///test.db"
+  steps:
+    - name: nosetests
+      image: python:3.9-slim
+      workingDir: $(workspaces.source.path)
+      env:
+        - name: DATABASE_URI
+          value: $(params.database_uri)
+        - name: CAPSTONE_TEST_ARGS
+          value: $(params.args)
+      script: |
+        #!/bin/bash
+        set -e
+        python -m pip install --upgrade pip wheel "setuptools==80.9.0"
+        python -m pip install -r requirements.txt
+        read -r -a capstone_nose_args <<< "$CAPSTONE_TEST_ARGS"
+        nosetests "${capstone_nose_args[@]}"
